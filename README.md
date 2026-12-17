@@ -4,7 +4,7 @@
 
 > 默认监听 `127.0.0.1:8787`，仅本机可访问。
 
-**GitHub 仓库**：<https://github.com/niuniu513-ask/teleagent-gateway>（私有；运行时凭据与日志不入库）
+**GitHub 仓库**：<https://github.com/niuniu513-ask/teleagent-gateway>（公开；运行时凭据与日志不入库）
 
 ---
 
