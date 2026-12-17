@@ -18,7 +18,8 @@
 | 多账号池 | 账号加权轮询、按冷却时间与权重排序、连续失败熔断、403/429/5xx 自动换号重试 |
 | 运行时同步 | Windows 下读取本机 TeleAgent 客户端 `super-agent-code` 进程中的解密登录态，自动同步 token / device id / install id，并随 token 刷新更新 |
 | 上游协议签名 | 复现客户端网关签名头（device、install、timestamp、nonce、sign 等），保持上游鉴权通过 |
-| 管理面板 | 内置离线单页控制台：总览、在线试聊、账号测试/增删改/启停/重置、模型目录、实时日志 |
+| 管理面板 | 内置离线单页控制台：总览、实时积分余额、在线试聊、账号测试/增删改/启停/重置、模型目录、实时日志 |
+| 积分余额 | 总览卡片调用账户中心只读接口展示当前积分、套餐、并发上限与更新时间；5 秒缓存，手动刷新强制更新，失败保留上次成功值并标记 |
 | 持久化 | 账号与统计保存在 `data/accounts.json` / `data/state.json`，日志滚动写入 `data/gateway.log` |
 
 ---
@@ -212,7 +213,7 @@ OpenAI `tools` / `tool_choice` 与 Anthropic `tools` / `tool_choice`（`auto`、
 
 访问 `http://127.0.0.1:8787/`：
 
-- **运行总览**：累计请求/成功率/Token 用量/在线账号、接入地址与 API Key 一键复制、在线试聊（真实走网关请求）、当前配置。
+- **运行总览**：实时积分余额（当前积分、套餐、并发上限、对应账号与更新时间）、累计请求/成功率/Token 用量/在线账号、接入地址与 API Key 一键复制、在线试聊（真实走网关请求）、当前配置。余额来自已启用账号对应 TeleAgent 账户中心的只读接口，不发起对话请求；自动刷新使用 5 秒缓存，点击「刷新数据」强制取最新值，获取失败时保留上次成功值并标注。
 - **账号池**：查看账号状态、Token 脱敏摘要、有效期倒计时、请求数/成功率/延迟；支持 **测试**（真实请求上游 `chat-nano`）、**编辑**、**启用/停用**、**重置熔断**、**删除**、**从运行时同步**。
 - **模型**：模型卡片（上下文窗口、最大输出），点击复制模型 ID；模型前缀映射展示。
 - **运行日志**：按级别（INFO/WARN/ERROR/DEBUG）筛选最近 200 条事件，每 8 秒自动刷新。
@@ -225,6 +226,7 @@ OpenAI `tools` / `tool_choice` 与 Anthropic `tools` / `tool_choice`（`auto`、
 | --- | --- | --- |
 | GET | `/healthz` | 健康检查（无需鉴权） |
 | GET | `/admin/api/overview` | 统计、配置、模型目录 |
+| GET | `/admin/api/balance` | 当前账号的积分余额、套餐与并发上限；`?fresh=1` 跳过 5 秒缓存，响应 `Cache-Control: no-store` |
 | GET | `/admin/api/logs?limit=200` | 最近日志（1–600） |
 | GET | `/admin/api/accounts` | 账号列表（脱敏）与汇总 |
 | POST | `/admin/api/accounts` | 新增/按 Install ID 更新账号 |
@@ -298,11 +300,13 @@ teleagent-gateway/
 │  ├─ app.py             # Flask 应用：路由、鉴权、重试分发、账号与管理 API
 │  ├─ adapters.py        # OpenAI/Anthropic 请求响应翻译、SSE 流式转换
 │  ├─ accounts.py        # 账号池：校验、持久化、加权选择、熔断冷却、统计
+│  ├─ balance.py         # 账户中心只读余额：签名请求、字段规范化、短缓存
 │  ├─ signer.py          # 上游签名头生成（superagent-auth-v1：时间戳/nonce/路径/请求体 SHA-256 + 两级 HMAC-SHA256）
-│  ├─ upstream.py        # 上游 HTTP 客户端（Session、流式、错误包装）
+│  ├─ upstream.py        # 上游 HTTP 客户端（Session、流式、错误包装、服务根路径请求）
 │  └─ runtime_import.py  # Windows 运行时凭据读取与同步到账号池
 ├─ web/index.html        # 单文件管理控制台（无外部依赖，可离线使用）
 ├─ tests/smoke_test.py   # 冒烟测试（服务、鉴权、账号、模型、聊天、流式、Anthropic）
+├─ tests/test_balance.py # 余额离线单测（字段规范化、精度、缓存、错误映射、管理 API）
 ├─ integrations/
 │  └─ deepseek-harness/  # DSH 提供商示例与接入说明
 ├─ data/                 # 运行时数据（config/accounts/state/log）
@@ -319,6 +323,9 @@ teleagent-gateway/
 ```powershell
 # 只检查服务与鉴权（不消耗上游 token）
 python tests/smoke_test.py --skip-chat
+
+# 余额功能离线单测（mock 上游，不访问网络）
+python -m unittest tests.test_balance -v
 
 # 完整测试：会真实发起 4 次小请求（OpenAI 非流式/流式 + Anthropic）
 python tests/smoke_test.py

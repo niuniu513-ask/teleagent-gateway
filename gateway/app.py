@@ -22,6 +22,7 @@ if __package__ in (None, ""):
 
 from gateway import __version__
 from gateway.accounts import AccountError, AccountPool
+from gateway.balance import BalanceError, BalanceService
 from gateway.adapters import (
     AnthropicStreamTranslator,
     anthropic_error,
@@ -152,6 +153,7 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
 
     pool = AccountPool(str(data_path / "accounts.json"), str(data_path / "state.json"), cfg, lambda level, msg: log_event(level, msg))
     upstream = UpstreamClient(cfg)
+    balance = BalanceService(pool, upstream)
     started_at = time.time()
     stats_lock = threading.Lock()
     stats: dict[str, Any] = {
@@ -688,6 +690,22 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
             return denied
         return jsonify({"accounts": pool.list_public(), "summary": pool.summary()})
 
+    @app.get("/admin/api/balance")
+    def admin_balance():
+        denied = admin_required()
+        if denied:
+            return denied
+        force = request.args.get("fresh", "").lower() in ("1", "true", "yes")
+        try:
+            data = balance.get_balance(force=force)
+        except BalanceError as exc:
+            response = jsonify({"error": {"message": str(exc), "type": "balance_unavailable", "code": exc.code}})
+            response.status_code = exc.status
+        else:
+            response = jsonify({"balance": data})
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
     @app.post("/admin/api/accounts")
     def admin_add_account():
         denied = admin_required()
@@ -856,7 +874,7 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
         return jsonify({"error": {"message": "Internal server error", "type": "api_error"}}), 500
 
     app.extensions["teleagent_state"] = {
-        "config": cfg, "pool": pool, "upstream": upstream, "stats": stats, "logs": logs,
+        "config": cfg, "pool": pool, "upstream": upstream, "balance": balance, "stats": stats, "logs": logs,
         "data_dir": data_path, "stop_event": stop_event, "logger": logger,
     }
     return app

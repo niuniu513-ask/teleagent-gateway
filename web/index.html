@@ -220,8 +220,12 @@ button.xs.primary, .btn-sm.btn-primary { color: var(--accent-ink); }
 /* ═══════════════ Bento 概览卡 ═══════════════ */
 .hero-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
 .hero-card { display: flex; flex-direction: column; min-width: 0; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
-.hero-pool { grid-column: span 4; }
-.hero-credits { grid-column: span 5; }
+.hero-pool { grid-column: span 3; }
+.hero-balance {
+  grid-column: span 3; position: relative; overflow: hidden;
+  background: radial-gradient(125% 135% at 100% 0%, var(--accent-soft), transparent 58%), var(--surface);
+}
+.hero-credits { grid-column: span 3; }
 .hero-runtime { grid-column: span 3; }
 .hero-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hero-lb { font-size: 12px; font-weight: 600; color: var(--ink-2); }
@@ -233,6 +237,31 @@ button.xs.primary, .btn-sm.btn-primary { color: var(--accent-ink); }
 .hero-num small { margin-left: 2px; font-size: 14px; font-weight: 600; letter-spacing: 0; color: var(--ink-3); }
 .hero-unit { font-size: 11.5px; color: var(--ink-3); }
 .hero-unit b { color: var(--ink-2); font-family: var(--mono); font-weight: 600; }
+.balance-title { display: inline-flex; align-items: center; gap: 6px; }
+.balance-title svg.icon { width: 14px; height: 14px; color: var(--accent); }
+.balance-badge {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; white-space: nowrap; background: var(--surface-2); color: var(--ink-3);
+}
+.balance-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.balance-badge.live { background: var(--ok-soft); color: var(--ok); }
+.balance-badge.syncing { background: var(--accent-soft); color: var(--accent); }
+.balance-badge.stale { background: var(--warn-soft); color: var(--warn); }
+.balance-badge.error { background: var(--bad-soft); color: var(--bad); }
+.balance-main { margin: 12px 0 10px; min-width: 0; }
+.balance-num { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 30px; }
+.balance-foot { display: grid; gap: 7px; margin-top: auto; min-width: 0; }
+.balance-plan-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.balance-plan {
+  max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 600;
+}
+.balance-concurrency { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--ink-3); }
+.balance-source {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.balance-source::before { content: ""; width: 5px; height: 5px; flex: none; border-radius: 50%; background: var(--ink-3); opacity: .65; }
 .hero-pills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: auto; }
 .hpill { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px 10px; background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 8px; font-size: 12px; }
 .hpill .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--ink-3); }
@@ -433,10 +462,8 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
 @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
 /* ═══════════════ 响应式 ═══════════════ */
-@media (max-width: 1220px) {
-  .hero-pool { grid-column: span 6; }
-  .hero-runtime { grid-column: span 6; }
-  .hero-credits { grid-column: span 12; }
+@media (max-width: 1400px) {
+  .hero-pool, .hero-balance, .hero-credits, .hero-runtime { grid-column: span 6; }
 }
 @media (max-width: 1540px) {
   .row-acts .a-label { display: none; }
@@ -455,7 +482,7 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
   .topbar .updated { display: none; }
 }
 @media (max-width: 720px) {
-  .hero-pool, .hero-credits, .hero-runtime { grid-column: span 12; }
+  .hero-pool, .hero-balance, .hero-credits, .hero-runtime { grid-column: span 12; }
   .topbar .sep { display: none; }
   .topbar .meta { max-width: 46vw; }
   .box-body { padding: 14px; }
@@ -560,6 +587,18 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
             <div class="hpill warn"><span class="dot"></span><span class="k">冷却</span><b id="pillCooling">–</b></div>
             <div class="hpill bad"><span class="dot"></span><span class="k">异常</span><b id="pillError">–</b></div>
             <div class="hpill"><span class="dot"></span><span class="k">已禁用</span><b id="pillDisabled">–</b></div>
+          </div>
+        </div>
+
+        <div class="hero-card hero-balance" id="heroBalance">
+          <div class="hero-hd">
+            <span class="hero-lb balance-title"><svg class="icon"><use href="#i-coins"/></svg>账户积分余额</span>
+            <span class="balance-badge syncing" id="balanceBadge">同步中</span>
+          </div>
+          <div class="hero-main balance-main"><div class="hero-num balance-num" id="balancePoints">–</div><span class="hero-unit">积分</span></div>
+          <div class="balance-foot">
+            <div class="balance-plan-row"><span class="balance-plan" id="balancePlan">–</span><span class="balance-concurrency" id="balanceConcurrency">正在读取账户中心</span></div>
+            <div class="balance-source" id="balanceSource">TeleAgent 账户中心</div>
           </div>
         </div>
 
@@ -774,7 +813,8 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const state = {
-    token: '', overview: null, accounts: [], logs: [], models: [], summary: null,
+    token: '', overview: null, balance: null, balanceError: '', balanceLoading: false, balanceSeq: 0,
+    accounts: [], logs: [], models: [], summary: null,
     view: 'overview', loading: false, keyVisible: false, logLevel: 'ALL',
     editId: null, pgBusy: false, confirmResolve: null
   };
@@ -782,6 +822,12 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
   /* ═══════════ 通用工具 ═══════════ */
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmtInt = (n) => Number(n || 0).toLocaleString('en-US');
+  const fmtPoints = (raw) => {
+    const m = String(raw ?? '').trim().match(/^(-?)(\d+)(?:\.(\d+))?$/);
+    if (!m) return '–';
+    const whole = m[2].replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return `${m[1]}${whole}${m[3] !== undefined ? '.' + m[3] : ''}`;
+  };
   const fmtCompact = (n) => {
     n = Number(n || 0);
     if (n >= 1e9) return (n / 1e9).toFixed(n >= 1e10 ? 1 : 2).replace(/\.0+$/, '') + 'B';
@@ -912,6 +958,8 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
   $('#logoutBtn').addEventListener('click', async () => {
     if (!(await confirmAction('退出控制台', '将清除本浏览器保存的管理令牌，下次需要重新输入。', '退出', false))) return;
     setToken(''); state.overview = null; state.accounts = []; state.logs = []; state.summary = null;
+    state.balanceSeq++; state.balance = null; state.balanceError = ''; state.balanceLoading = false;
+    renderBalance();
     showAuth('');
   });
 
@@ -936,6 +984,42 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
   $$('.nav-item[data-view]').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
 
   /* ═══════════ 运行总览 ═══════════ */
+  function renderBalance() {
+    const b = state.balance, err = state.balanceError, card = $('#heroBalance');
+    const badge = $('#balanceBadge');
+    if (b) {
+      $('#balancePoints').textContent = fmtPoints(b.points);
+      $('#balancePlan').textContent = b.plan || '未命名套餐';
+      const cap = b.max_concurrent_tasks;
+      $('#balanceConcurrency').textContent = (cap === null || cap === undefined) ? '账户中心套餐' : `最高 ${cap} 个并发任务`;
+      const acc = b.account || {};
+      $('#balanceSource').textContent = `${acc.user || acc.name || 'TeleAgent 账户'} · ${fmtClock(b.fetched_at)} 更新`;
+      if (err) {
+        badge.textContent = '上次值'; badge.className = 'balance-badge stale';
+        $('#balanceSource').textContent = `刷新失败：${err}`;
+        card.title = `余额刷新失败：${err}（当前显示上次成功获取的数据）`;
+      } else {
+        badge.textContent = '实时'; badge.className = 'balance-badge live';
+        card.removeAttribute('title');
+      }
+      return;
+    }
+    $('#balancePoints').textContent = '–';
+    if (state.balanceLoading || !err) {
+      badge.textContent = '同步中'; badge.className = 'balance-badge syncing';
+      $('#balancePlan').textContent = '–';
+      $('#balanceConcurrency').textContent = '正在读取账户中心';
+      $('#balanceSource').textContent = 'TeleAgent 账户中心';
+      card.removeAttribute('title');
+    } else {
+      badge.textContent = '暂不可用'; badge.className = 'balance-badge error';
+      $('#balancePlan').textContent = '读取失败';
+      $('#balanceConcurrency').textContent = err;
+      $('#balanceSource').textContent = '点击右上角刷新重试';
+      card.title = `余额获取失败：${err}`;
+    }
+  }
+
   function renderOverview() {
     const o = state.overview; if (!o) return;
     const s = o.stats || {}, a = o.accounts || {}, c = o.config || {};
@@ -1227,8 +1311,7 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
     toast(err?.message || String(err), 'err');
   }
   async function refreshAll(showSpin = true) {
-    if (!state.token) return;
-    if (state.loading) return;
+    if (!state.token || state.loading) return null;
     state.loading = true;
     const rb = $('#refreshBtn'); if (showSpin) rb.disabled = true;
     const spinIcon = rb.querySelector('.icon'); if (spinIcon) spinIcon.classList.toggle('spin', showSpin);
@@ -1241,16 +1324,45 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
       state.overview = ov; state.accounts = acc.accounts || []; state.summary = acc.summary || null; state.logs = logs.logs || [];
       renderOverview(); renderModels(); renderAccounts(); renderLogs();
       const now = new Date(); $('#updatedAt').textContent = `更新于 ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      return await refreshBalance(showSpin);
     } catch (err) {
-      if (err && err.code === 401) { handleErr(err); return; }
+      if (err && err.code === 401) { handleErr(err); return false; }
       $('#srvText').textContent = '连接异常'; $('#srvDot').classList.add('off');
       toast(err?.message || '刷新失败', 'err');
+      return false;
     } finally {
       state.loading = false; rb.disabled = false;
       const icon = rb.querySelector('.icon'); if (icon) icon.classList.remove('spin');
     }
   }
-  $('#refreshBtn').addEventListener('click', async () => { await refreshAll(true); toast('数据已刷新', 'ok'); });
+  async function refreshBalance(force = false) {
+    if (!state.token || state.balanceLoading) return null;
+    state.balanceLoading = true;
+    const seq = ++state.balanceSeq;
+    if (!state.balance) renderBalance();
+    try {
+      const data = await api('/admin/api/balance' + (force ? '?fresh=1' : ''));
+      if (seq !== state.balanceSeq) return null;
+      if (data && data.balance) { state.balance = data.balance; state.balanceError = ''; }
+      else state.balanceError = '余额接口未返回数据';
+      return Boolean(data && data.balance);
+    } catch (err) {
+      if (seq !== state.balanceSeq) return null;
+      if (err && err.code === 401) {
+        state.balanceSeq++; state.balance = null; state.balanceError = ''; state.balanceLoading = false;
+        renderBalance(); handleErr(err); return false;
+      }
+      state.balanceError = err?.message || '余额获取失败';
+      return false;
+    } finally {
+      if (seq === state.balanceSeq) { state.balanceLoading = false; renderBalance(); }
+    }
+  }
+  $('#refreshBtn').addEventListener('click', async () => {
+    const ok = await refreshAll(true);
+    if (ok === null) { toast('正在刷新，请稍候', 'info'); return; }
+    toast(ok ? '数据已刷新' : '刷新未完成，请查看提示', ok ? 'ok' : 'err');
+  });
 
   /* ═══════════ 复制与密钥显示 ═══════════ */
   $$('[data-copy]').forEach(btn => btn.addEventListener('click', () => { const el = $(btn.dataset.copy); copyText(el?.textContent || ''); }));
