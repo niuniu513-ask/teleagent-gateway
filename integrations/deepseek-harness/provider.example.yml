@@ -1,0 +1,41 @@
+# Merge the `teleagent-gateway` entry below into the `providers` map of the
+# `llm-pi-ai` plugin in your DeepSeek Harness cordis.patch.yml.
+#
+# Keep the gateway API key out of this file. Put it in the DSH credential
+# store as TELEAGENT_GATEWAY_KEY (see README.md in this folder).
+teleagent-gateway:
+  displayName: TeleAgent 网关
+  api: openai-completions
+  baseURL: http://127.0.0.1:8787/v1
+  apiKeyEnv: TELEAGENT_GATEWAY_KEY
+  defaultContextWindow: 1000000
+  compat:
+    thinkingFormat: deepseek
+  models:
+    - id: chat-flagship
+      name: TeleAgent 旗舰
+      contextWindow: 1000000
+    - id: chat-flash
+      name: TeleAgent 极速
+      contextWindow: 1000000
+    - id: chat-pro
+      name: TeleAgent 智能
+      contextWindow: 1000000
+    - id: chat-lite
+      name: TeleAgent 轻量
+      contextWindow: 100000
+    - id: chat-nano
+      name: TeleAgent 轻速
+      contextWindow: 100000
+    - id: kimi-k3.1-pro-a
+      name: Kimi K3.1 Pro
+      contextWindow: 1000000
+    - id: qwen4-max
+      name: Qwen4-Max
+      contextWindow: 1000000
+    - id: tele-safety-answer
+      name: Tele Safety Answer
+      contextWindow: 100000
+    - id: xing4.1-preview
+      name: Xing4.1-Preview
+      contextWindow: 1024000

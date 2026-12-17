@@ -1,0 +1,23 @@
+# Runtime state, credentials and logs
+data/
+.env
+.env.*
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Local QA artifacts and backups
+.backup/
+*.bak
+*.orig
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
