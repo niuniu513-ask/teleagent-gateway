@@ -37,6 +37,7 @@
   --global: #22d3ee;
   --global-soft: rgba(34, 211, 238, .13);
   --ok: #34d399;
+  --ok-strong: #34d399;
   --ok-soft: rgba(52, 211, 153, .13);
   --warn: #fbbf24;
   --warn-soft: rgba(251, 191, 36, .13);
@@ -69,6 +70,7 @@
   --global: #0891b2;
   --global-soft: rgba(8, 145, 178, .10);
   --ok: #059669;
+  --ok-strong: #047857;
   --ok-soft: rgba(5, 150, 105, .10);
   --warn: #d97706;
   --warn-soft: rgba(217, 119, 6, .11);
@@ -262,6 +264,32 @@ button.xs.primary, .btn-sm.btn-primary { color: var(--accent-ink); }
   font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .balance-source::before { content: ""; width: 5px; height: 5px; flex: none; border-radius: 50%; background: var(--ink-3); opacity: .65; }
+.task-account { min-width: 0; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-3); font-size: 11.5px; }
+.reward-actions { display: flex; align-items: center; gap: 7px; }
+.reward-box .box-title > svg.icon { color: var(--warn); }
+.task-run.done:disabled { opacity: 1; color: var(--ok-strong); background: var(--ok-soft); border-color: transparent; box-shadow: none; }
+.task-body { border-top: 0; }
+.task-list { display: grid; }
+.task-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 13px; padding: 14px 18px; }
+.task-row + .task-row { border-top: 1px solid var(--line-soft); }
+.task-glyph { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex: none; color: var(--accent); background: var(--accent-soft); border: 1px solid transparent; }
+.task-glyph svg.icon { width: 18px; height: 18px; }
+.task-glyph.completed { color: var(--ok); background: var(--ok-soft); }
+.task-glyph.manual { color: var(--cn); background: var(--cn-soft); }
+.task-glyph.unavailable { color: var(--ink-3); background: var(--surface-2); border-color: var(--line-soft); }
+.task-info { min-width: 0; }
+.task-title { font-size: 13.5px; font-weight: 650; line-height: 1.45; color: var(--ink); letter-spacing: -.005em; overflow-wrap: anywhere; }
+.task-subtitle { margin-top: 2px; font-size: 12px; line-height: 1.5; color: var(--ink-3); overflow-wrap: anywhere; }
+.task-pill { display: inline-flex; align-items: center; max-width: 200px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--surface-2); color: var(--ink-3); }
+.task-pill.available { color: var(--accent); background: var(--accent-soft); }
+.task-pill.completed { color: var(--ok-strong); background: var(--ok-soft); }
+.task-pill.manual { color: var(--cn); background: var(--cn-soft); }
+.task-state { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 20px 18px; color: var(--ink-3); font-size: 12.5px; text-align: center; }
+.task-state svg.icon { color: var(--ink-3); }
+.task-state.error { color: var(--bad); }
+.task-state.error svg.icon { color: var(--bad); }
+.task-refresh-error { display: flex; align-items: center; gap: 7px; padding: 8px 18px; color: var(--warn); background: var(--warn-soft); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.task-refresh-error svg.icon { width: 14px; height: 14px; }
 .hero-pills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: auto; }
 .hpill { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px 10px; background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 8px; font-size: 12px; }
 .hpill .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--ink-3); }
@@ -487,9 +515,19 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
   .topbar .meta { max-width: 46vw; }
   .box-body { padding: 14px; }
   .box > header { padding: 12px 14px; }
+  .reward-box .box-title .hint { display: none; }
+  .reward-box .task-account { order: 3; flex-basis: 100%; max-width: 100%; }
+  .reward-box .reward-actions { margin-left: auto; }
+  .task-row { grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 13px 14px; }
+  .task-row .task-pill { grid-column: 2; justify-self: start; margin-top: -4px; }
+  .task-refresh-error { padding-left: 14px; padding-right: 14px; align-items: flex-start; }
   .field-row { grid-template-columns: 1fr; gap: 0; }
   .realm-credit-grid { grid-template-columns: 1fr; }
   .log-row { grid-template-columns: 56px 48px minmax(0, 1fr); gap: 7px; padding: 8px 9px; }
+}
+@media (max-width: 420px) {
+  .reward-box .reward-actions { flex-basis: 100%; }
+  .reward-box .task-run { flex: 1; }
 }
 @media (max-width: 520px) {
   .topbar { gap: 6px; padding: 10px 12px; }
@@ -536,6 +574,7 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
   <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M8 21h8M12 16.5V21"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M7.5 8a2.5 2.5 0 1 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 1 1 0 5"/></symbol>
 </svg>
 
 <div class="shell" id="shell">
@@ -627,6 +666,21 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
             <div class="rt-item"><div class="rt-k">监听地址</div><div class="rt-s">本地入口</div><div class="rt-v addr" id="heroListen">–</div></div>
             <div class="rt-item"><div class="rt-k">最近请求</div><div class="rt-s">上游转发活动</div><div class="rt-v" id="heroLast">–</div></div>
           </div>
+        </div>
+      </div>
+
+      <div class="box reward-box" id="rewardBox">
+        <header>
+          <div class="box-title"><svg class="icon"><use href="#i-gift"/></svg><h3>每日福利 <span class="hint">积分福利社 · 自动领取当前账号的可领取任务</span></h3></div>
+          <span class="grow"></span>
+          <span class="task-account" id="taskAccount">积分福利社</span>
+          <div class="reward-actions">
+            <button type="button" class="xs ghost" id="taskRefresh" title="刷新任务状态" aria-label="刷新任务状态"><svg class="icon"><use href="#i-refresh"/></svg><span class="a-label">刷新</span></button>
+            <button type="button" class="xs primary task-run" id="taskRun" disabled><svg class="icon"><use href="#i-gift"/></svg><span id="taskRunLabel">读取任务中</span></button>
+          </div>
+        </header>
+        <div class="task-body" id="taskBody" aria-live="polite">
+          <div class="task-state"><svg class="icon spin"><use href="#i-refresh"/></svg><span>正在同步福利任务…</span></div>
         </div>
       </div>
 
@@ -814,6 +868,7 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const state = {
     token: '', overview: null, balance: null, balanceError: '', balanceLoading: false, balanceSeq: 0,
+    tasks: null, tasksError: '', tasksLoading: false, tasksRunning: false, tasksSeq: 0,
     accounts: [], logs: [], models: [], summary: null,
     view: 'overview', loading: false, keyVisible: false, logLevel: 'ALL',
     editId: null, pgBusy: false, confirmResolve: null
@@ -959,7 +1014,8 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
     if (!(await confirmAction('退出控制台', '将清除本浏览器保存的管理令牌，下次需要重新输入。', '退出', false))) return;
     setToken(''); state.overview = null; state.accounts = []; state.logs = []; state.summary = null;
     state.balanceSeq++; state.balance = null; state.balanceError = ''; state.balanceLoading = false;
-    renderBalance();
+    state.tasksSeq++; state.tasks = null; state.tasksError = ''; state.tasksLoading = false; state.tasksRunning = false;
+    renderBalance(); renderTasks();
     showAuth('');
   });
 
@@ -1018,6 +1074,63 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
       $('#balanceSource').textContent = '点击右上角刷新重试';
       card.title = `余额获取失败：${err}`;
     }
+  }
+
+  function renderTasks() {
+    const t = state.tasks, err = state.tasksError, runBtn = $('#taskRun'), refreshBtn = $('#taskRefresh');
+    const running = state.tasksRunning, loading = state.tasksLoading;
+    const refreshIcon = refreshBtn.querySelector('.icon');
+    refreshBtn.disabled = running || loading;
+    refreshBtn.title = loading ? '正在刷新任务状态' : '刷新任务状态';
+    if (refreshIcon) refreshIcon.classList.toggle('spin', loading);
+    const setRun = (label, icon, disabled, done = false) => {
+      runBtn.disabled = disabled;
+      runBtn.className = 'xs primary task-run' + (done ? ' done' : '');
+      runBtn.innerHTML = `${svgUse(icon, 'icon' + (icon === 'i-refresh' ? ' spin' : ''))}<span>${label}</span>`;
+    };
+    if (!t) {
+      $('#taskAccount').textContent = '积分福利社 · 每日任务';
+      setRun(running || loading ? '读取任务中' : '暂无任务', 'i-gift', true);
+      if (loading || !err) {
+        $('#taskBody').innerHTML = `<div class="task-state">${svgUse('i-refresh', 'icon spin')}<span>正在同步福利任务…</span></div>`;
+      } else {
+        runBtn.removeAttribute('title');
+        $('#taskBody').innerHTML = `<div class="task-state error">${svgUse('i-alert')}<span>任务状态读取失败：${esc(err)}</span></div>`;
+      }
+      return;
+    }
+    const acc = t.account || {}, sum = t.summary || {}, list = Array.isArray(t.tasks) ? t.tasks : [];
+    $('#taskAccount').textContent = `${acc.user || acc.name || '当前账号'} · ${fmtClock(t.fetched_at)} 更新`;
+    if (running) {
+      setRun('正在签到领取…', 'i-refresh', true);
+      runBtn.title = '正在依次执行可自动领取的任务，请稍候';
+    } else if (sum.can_run) {
+      setRun('一键签到 · 做任务', 'i-zap', false);
+      runBtn.title = `自动领取当前账号的 ${Number(sum.available || 0)} 项可领取任务`;
+    } else if (Number(sum.completed || 0) > 0) {
+      setRun('今日福利已领', 'i-check', true, true);
+      runBtn.title = '当前账号今日可自动领取的任务均已完成';
+    } else if (Number(sum.manual || 0) > 0) {
+      setRun('暂无自动任务', 'i-gift', true);
+      runBtn.title = '当前只有需要前往活动页手动完成的任务';
+    } else {
+      setRun('暂无待办', 'i-gift', true);
+      runBtn.title = '当前账号暂无可见的积分福利任务';
+    }
+    const glyph = { available: 'i-gift', completed: 'i-check', manual: 'i-arrow', unavailable: 'i-clock' };
+    const fallback = { available: '待领取', completed: '今日已领', manual: '需手动领取', unavailable: '暂不可领' };
+    let html = '';
+    if (err) html += `<div class="task-refresh-error" role="alert">${svgUse('i-alert')}<span>任务状态刷新失败：${esc(err)}。以下为上次成功获取的结果。</span></div>`;
+    if (!list.length) {
+      html += `<div class="task-state">${svgUse('i-gift')}<span>当前没有可见的积分福利任务</span></div>`;
+    } else {
+      html += '<div class="task-list">' + list.map(task => {
+        const kind = glyph[task.state] ? task.state : 'unavailable';
+        const label = kind === 'available' ? fallback.available : (task.action_label || fallback[kind]);
+        return `<div class="task-row" data-state="${esc(kind)}"><div class="task-glyph ${kind}">${svgUse(glyph[kind])}</div><div class="task-info"><div class="task-title">${esc(task.title || '积分福利任务')}</div>${task.subtitle ? `<div class="task-subtitle">${esc(task.subtitle)}</div>` : ''}</div><div class="task-side"><span class="task-pill ${kind}" title="${esc(label)}">${esc(label)}</span></div></div>`;
+      }).join('') + '</div>';
+    }
+    $('#taskBody').innerHTML = html;
   }
 
   function renderOverview() {
@@ -1310,6 +1423,67 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
     if (err && err.code === 401) { setToken(''); showAuth('管理令牌已失效，请重新输入'); return; }
     toast(err?.message || String(err), 'err');
   }
+  async function refreshTasks(force = false) {
+    if (!state.token || state.tasksLoading || state.tasksRunning) return null;
+    state.tasksLoading = true;
+    const seq = ++state.tasksSeq;
+    if (!state.tasks) renderTasks();
+    let ok = false;
+    try {
+      const data = await api('/admin/api/tasks' + (force ? '?fresh=1' : ''));
+      if (seq !== state.tasksSeq) return null;
+      if (data && data.tasks) { state.tasks = data.tasks; state.tasksError = ''; ok = true; }
+      else state.tasksError = '任务接口未返回数据';
+    } catch (err) {
+      if (seq !== state.tasksSeq) return null;
+      if (err && err.code === 401) {
+        state.tasksSeq++; state.tasks = null; state.tasksError = ''; state.tasksLoading = false;
+        renderTasks(); handleErr(err); return false;
+      }
+      state.tasksError = err?.message || '任务状态获取失败';
+    } finally {
+      if (seq === state.tasksSeq) { state.tasksLoading = false; renderTasks(); }
+    }
+    return ok;
+  }
+  async function runPointsTasks() {
+    if (!state.token || state.tasksRunning) return;
+    if (state.tasksLoading) { toast('任务状态同步中，请稍候', 'info'); return; }
+    state.tasksRunning = true;
+    const seq = ++state.tasksSeq;
+    state.tasksError = '';
+    renderTasks();
+    let postOk = false;
+    try {
+      const data = await api('/admin/api/tasks/run', { method: 'POST' });
+      if (seq !== state.tasksSeq) return;
+      if (!data || !data.tasks) throw new Error('任务接口未返回最终状态');
+      state.tasks = data.tasks; state.tasksError = '';
+      postOk = true;
+      const run = data.run || {}, claimed = Number(run.claimed || 0), failed = Number(run.failed || 0);
+      if (failed > 0) toast(claimed > 0 ? `任务执行完成：${claimed} 项成功，${failed} 项未完成` : `任务执行未完成：${failed} 项处理失败`, claimed > 0 ? 'info' : 'err');
+      else if (claimed > 0) toast(`已完成 ${claimed} 项任务，正在更新积分余额`, 'ok');
+      else toast(run.message || '今日可领取任务已完成', 'info');
+    } catch (err) {
+      if (seq !== state.tasksSeq) return;
+      if (err && err.code === 401) {
+        state.tasksSeq++; state.tasks = null; state.tasksError = ''; state.tasksLoading = false; state.tasksRunning = false;
+        renderTasks(); handleErr(err); return;
+      }
+      toast('任务执行失败：' + (err?.message || String(err)), 'err');
+    } finally {
+      if (seq === state.tasksSeq) { state.tasksRunning = false; renderTasks(); }
+    }
+    if (seq !== state.tasksSeq || !state.token) return;
+    if (!postOk) await refreshTasks(true);
+    if (state.token) await refreshBalance(true);
+  }
+  $('#taskRefresh').addEventListener('click', async () => {
+    const ok = await refreshTasks(true);
+    if (ok === null) { toast('任务状态正在同步，请稍候', 'info'); return; }
+    toast(ok ? '任务状态已刷新' : '任务状态刷新未完成，请查看提示', ok ? 'ok' : 'err');
+  });
+  $('#taskRun').addEventListener('click', runPointsTasks);
   async function refreshAll(showSpin = true) {
     if (!state.token || state.loading) return null;
     state.loading = true;
@@ -1324,7 +1498,8 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
       state.overview = ov; state.accounts = acc.accounts || []; state.summary = acc.summary || null; state.logs = logs.logs || [];
       renderOverview(); renderModels(); renderAccounts(); renderLogs();
       const now = new Date(); $('#updatedAt').textContent = `更新于 ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-      return await refreshBalance(showSpin);
+      const [balanceOk, tasksOk] = await Promise.all([refreshBalance(showSpin), refreshTasks(showSpin)]);
+      return Boolean(balanceOk && tasksOk !== false);
     } catch (err) {
       if (err && err.code === 401) { handleErr(err); return false; }
       $('#srvText').textContent = '连接异常'; $('#srvDot').classList.add('off');
@@ -1336,7 +1511,8 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
     }
   }
   async function refreshBalance(force = false) {
-    if (!state.token || state.balanceLoading) return null;
+    if (!state.token) return null;
+    if (state.balanceLoading && !force) return null;
     state.balanceLoading = true;
     const seq = ++state.balanceSeq;
     if (!state.balance) renderBalance();
@@ -1386,7 +1562,7 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
     if (saved) { await unlock(saved); return; }
     showAuth('');
   })();
-  setInterval(() => { if (state.token && !document.hidden && !state.pgBusy && !accountDlg.open && !confirmDlg.open) refreshAll(false); }, 8000);
+  setInterval(() => { if (state.token && !document.hidden && !state.pgBusy && !state.tasksRunning && !accountDlg.open && !confirmDlg.open) refreshAll(false); }, 8000);
 })();
 </script>
 </body>

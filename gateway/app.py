@@ -38,6 +38,7 @@ from gateway.adapters import (
 )
 from gateway.runtime_import import RuntimeAuth, read_runtime_auth, sync_runtime_to_pool
 from gateway.signer import DEFAULT_APP_VERSION
+from gateway.tasks import TaskError, TaskService
 from gateway.upstream import UpstreamClient, UpstreamTransportError
 
 
@@ -154,6 +155,7 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
     pool = AccountPool(str(data_path / "accounts.json"), str(data_path / "state.json"), cfg, lambda level, msg: log_event(level, msg))
     upstream = UpstreamClient(cfg)
     balance = BalanceService(pool, upstream)
+    tasks = TaskService(pool, upstream)
     started_at = time.time()
     stats_lock = threading.Lock()
     stats: dict[str, Any] = {
@@ -706,6 +708,45 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
         response.headers["Cache-Control"] = "no-store"
         return response
 
+    @app.get("/admin/api/tasks")
+    def admin_tasks():
+        denied = admin_required()
+        if denied:
+            return denied
+        force = request.args.get("fresh", "").lower() in ("1", "true", "yes")
+        account_id = str(request.args.get("account_id") or "").strip() or None
+        try:
+            data = tasks.list_tasks(account_id=account_id, force=force)
+        except TaskError as exc:
+            response = jsonify({"error": {"message": str(exc), "type": "tasks_unavailable", "code": exc.code}})
+            response.status_code = exc.status
+        else:
+            response = jsonify({"tasks": data})
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.post("/admin/api/tasks/run")
+    def admin_tasks_run():
+        denied = admin_required()
+        if denied:
+            return denied
+        payload = request.get_json(silent=True)
+        if payload is not None and not isinstance(payload, dict):
+            return jsonify({"error": {"message": "JSON object expected", "type": "invalid_request_error"}}), 400
+        account_id = str((payload or {}).get("account_id") or "").strip() or None
+        try:
+            data, run = tasks.run_tasks(account_id=account_id)
+        except TaskError as exc:
+            log_event("WARNING", "points task run failed", account=account_id or "auto", code=exc.code)
+            response = jsonify({"error": {"message": str(exc), "type": "tasks_unavailable", "code": exc.code}})
+            response.status_code = exc.status
+        else:
+            log_event("INFO", "points tasks executed", account=run["account_id"], requested=run["requested"],
+                      claimed=run["claimed"], failed=run["failed"])
+            response = jsonify({"tasks": data, "run": run})
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
     @app.post("/admin/api/accounts")
     def admin_add_account():
         denied = admin_required()
@@ -874,7 +915,7 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
         return jsonify({"error": {"message": "Internal server error", "type": "api_error"}}), 500
 
     app.extensions["teleagent_state"] = {
-        "config": cfg, "pool": pool, "upstream": upstream, "balance": balance, "stats": stats, "logs": logs,
+        "config": cfg, "pool": pool, "upstream": upstream, "balance": balance, "tasks": tasks, "stats": stats, "logs": logs,
         "data_dir": data_path, "stop_event": stop_event, "logger": logger,
     }
     return app

@@ -20,6 +20,7 @@
 | 上游协议签名 | 复现客户端网关签名头（device、install、timestamp、nonce、sign 等），保持上游鉴权通过 |
 | 管理面板 | 内置离线单页控制台：总览、实时积分余额、在线试聊、账号测试/增删改/启停/重置、模型目录、实时日志 |
 | 积分余额 | 总览卡片调用账户中心只读接口展示当前积分、套餐、并发上限与更新时间；5 秒缓存，手动刷新强制更新，失败保留上次成功值并标记 |
+| 一键签到 · 做任务 | 总览「每日福利」读取积分福利社当前账号的任务状态，一键依次领取可自动完成的任务，完成后刷新任务状态与积分余额；需网页或 App 手动参与的活动仅展示，不代替点击 |
 | 持久化 | 账号与统计保存在 `data/accounts.json` / `data/state.json`，日志滚动写入 `data/gateway.log` |
 
 ---
@@ -214,6 +215,7 @@ OpenAI `tools` / `tool_choice` 与 Anthropic `tools` / `tool_choice`（`auto`、
 访问 `http://127.0.0.1:8787/`：
 
 - **运行总览**：实时积分余额（当前积分、套餐、并发上限、对应账号与更新时间）、累计请求/成功率/Token 用量/在线账号、接入地址与 API Key 一键复制、在线试聊（真实走网关请求）、当前配置。余额来自已启用账号对应 TeleAgent 账户中心的只读接口，不发起对话请求；自动刷新使用 5 秒缓存，点击「刷新数据」强制取最新值，获取失败时保留上次成功值并标注。
+- **每日福利**：位于总览统计卡下方，显示当前账号可见任务的领取状态与进度。点击 **一键签到 · 做任务** 后，网关按福利中心下发的同源领取路径依次执行 `action_type=api` 且可领取的任务，只处理当前福利卡片中仍可领取的项；手动任务不会自动执行。每日签到这类任务由上游按当天幂等处理，已完成时按钮显示「今日福利已领」，不会重复加积分。领取后会强制刷新任务状态和余额；若领取响应不明确，则刷新状态确认，刷新失败时保留可确认的结果并显示提示。任务状态默认缓存 10 秒，可点「刷新」强制更新。
 - **账号池**：查看账号状态、Token 脱敏摘要、有效期倒计时、请求数/成功率/延迟；支持 **测试**（真实请求上游 `chat-nano`）、**编辑**、**启用/停用**、**重置熔断**、**删除**、**从运行时同步**。
 - **模型**：模型卡片（上下文窗口、最大输出），点击复制模型 ID；模型前缀映射展示。
 - **运行日志**：按级别（INFO/WARN/ERROR/DEBUG）筛选最近 200 条事件，每 8 秒自动刷新。
@@ -227,6 +229,8 @@ OpenAI `tools` / `tool_choice` 与 Anthropic `tools` / `tool_choice`（`auto`、
 | GET | `/healthz` | 健康检查（无需鉴权） |
 | GET | `/admin/api/overview` | 统计、配置、模型目录 |
 | GET | `/admin/api/balance` | 当前账号的积分余额、套餐与并发上限；`?fresh=1` 跳过 5 秒缓存，响应 `Cache-Control: no-store` |
+| GET | `/admin/api/tasks` | 当前（或 `account_id` 指定）账号的可见福利任务、状态摘要与归属账号；`?fresh=1` 强制刷新，默认缓存 10 秒 |
+| POST | `/admin/api/tasks/run` | 执行一键签到/做任务：仅领取当前可自动完成的任务，返回最终任务状态与本次结果（`requested` / `claimed` / `failed` / `results`）；可传可选 JSON `{"account_id":"..."}`，并发调用返回 409 |
 | GET | `/admin/api/logs?limit=200` | 最近日志（1–600） |
 | GET | `/admin/api/accounts` | 账号列表（脱敏）与汇总 |
 | POST | `/admin/api/accounts` | 新增/按 Install ID 更新账号 |
@@ -301,12 +305,14 @@ teleagent-gateway/
 │  ├─ adapters.py        # OpenAI/Anthropic 请求响应翻译、SSE 流式转换
 │  ├─ accounts.py        # 账号池：校验、持久化、加权选择、熔断冷却、统计
 │  ├─ balance.py         # 账户中心只读余额：签名请求、字段规范化、短缓存
+│  ├─ tasks.py           # 积分福利社任务发现、状态归一化、受限路径领取与结果确认
 │  ├─ signer.py          # 上游签名头生成（superagent-auth-v1：时间戳/nonce/路径/请求体 SHA-256 + 两级 HMAC-SHA256）
 │  ├─ upstream.py        # 上游 HTTP 客户端（Session、流式、错误包装、服务根路径请求）
 │  └─ runtime_import.py  # Windows 运行时凭据读取与同步到账号池
 ├─ web/index.html        # 单文件管理控制台（无外部依赖，可离线使用）
 ├─ tests/smoke_test.py   # 冒烟测试（服务、鉴权、账号、模型、聊天、流式、Anthropic）
 ├─ tests/test_balance.py # 余额离线单测（字段规范化、精度、缓存、错误映射、管理 API）
+├─ tests/test_tasks.py   # 福利任务离线单测（状态解析、路径约束、领取、幂等、失败/刷新确认）
 ├─ integrations/
 │  └─ deepseek-harness/  # DSH 提供商示例与接入说明
 ├─ data/                 # 运行时数据（config/accounts/state/log）
@@ -324,8 +330,8 @@ teleagent-gateway/
 # 只检查服务与鉴权（不消耗上游 token）
 python tests/smoke_test.py --skip-chat
 
-# 余额功能离线单测（mock 上游，不访问网络）
-python -m unittest tests.test_balance -v
+# 余额与福利任务离线单测（mock 上游，不访问网络、不领取积分）
+python -m unittest discover -s tests -p "test_*.py" -v
 
 # 完整测试：会真实发起 4 次小请求（OpenAI 非流式/流式 + Anthropic）
 python tests/smoke_test.py
