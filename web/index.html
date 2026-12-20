@@ -465,20 +465,7 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
 .check-line input { width: auto; margin: 0; accent-color: var(--accent); }
 .field .textarea { min-height: 78px; font-family: var(--mono); font-size: 11.5px; }
 .form-note { margin-top: 2px; padding: 9px 11px; border: 1px solid var(--line-soft); border-radius: 9px; background: var(--surface-2); color: var(--ink-3); font-size: 11.5px; line-height: 1.7; }
-.auth-err { min-height: 18px; margin-top: 8px; color: var(--bad); font-size: 12px; line-height: 1.5; }
-
-/* ═══════════════ 原生令牌登录 ═══════════════ */
-.auth { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; overflow: auto; background: radial-gradient(900px 500px at 18% 8%, var(--accent-soft), transparent 60%), radial-gradient(820px 500px at 86% 92%, var(--cn-soft), transparent 56%), var(--bg); }
-.auth.hidden { display: none; }
-.auth-card { width: min(420px, 100%); padding: 26px 26px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
-.auth-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
-.auth-brand .brand-logo { width: 34px; height: 34px; border-radius: 10px; }
-.auth-brand .brand-logo svg { width: 18px; height: 18px; }
-.auth-brand .name { font-size: 15.5px; font-weight: 700; letter-spacing: -.015em; }
-.auth-tag { margin-top: 1px; color: var(--ink-3); font: 500 10.5px var(--mono); letter-spacing: .04em; }
-.auth-card h2 { font-size: 19px; font-weight: 680; letter-spacing: -.02em; }
-.auth-desc { margin: 8px 0 18px; color: var(--ink-2); font-size: 12.5px; line-height: 1.75; }
-.auth-submit { width: 100%; justify-content: center; padding: 10px 14px; margin-top: 2px; font-size: 13.5px; gap: 7px; }
+.form-err { min-height: 18px; margin-top: 8px; color: var(--bad); font-size: 12px; line-height: 1.5; }
 
 /* ═══════════════ Toast ═══════════════ */
 .toasts { position: fixed; right: 18px; bottom: 18px; z-index: 120; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
@@ -535,7 +522,6 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
   .topbar .meta { display: none; }
   .view { padding: 14px 12px 48px; }
   .hero-card { padding: 14px; }
-  .auth-card { padding: 22px 18px 16px; }
   .dlg-head, .dlg-body, .dlg-foot { padding-left: 15px; padding-right: 15px; }
   .toasts { right: 10px; bottom: 10px; }
 }
@@ -567,7 +553,6 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
   <symbol id="i-coins" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.1 10.4a6.5 6.5 0 0 1 0 12.2M7 18.5h.01M7 21h.01"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
-  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></symbol>
@@ -611,7 +596,6 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
       <span class="updated" id="updatedAt">尚未刷新</span>
       <button type="button" class="icon ghost" id="themeToggle" title="切换主题" aria-label="切换主题"><svg class="icon"><use id="icoTheme" href="#i-monitor"/></svg></button>
       <button type="button" class="icon ghost" id="refreshBtn" title="刷新数据" aria-label="刷新数据"><svg class="icon"><use href="#i-refresh"/></svg></button>
-      <button type="button" class="icon ghost" id="logoutBtn" title="退出本地控制台" aria-label="退出本地控制台"><svg class="icon"><use href="#i-logout"/></svg></button>
       <button type="button" class="icon primary" id="topAddBtn" title="添加账号" aria-label="添加账号"><svg class="icon"><use href="#i-plus"/></svg></button>
     </header>
 
@@ -828,7 +812,7 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
         <div class="field" style="display:flex;align-items:flex-end;padding-bottom:11px"><label class="check-line"><input type="checkbox" id="afEnabled" checked>启用此账号</label></div>
       </div>
       <div class="form-note">Token 仅用于网关向 TeleAgent 上游发起签名请求，保存后控制台只显示脱敏摘要。对同一 Install ID 再次保存会更新已有账号。</div>
-      <div class="auth-err" id="afErr"></div>
+      <div class="form-err" id="afErr"></div>
     </div>
     <div class="dlg-foot">
       <button type="button" id="accCancel">取消</button>
@@ -844,21 +828,6 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
   <div class="dlg-foot"><button type="button" id="cfCancel">取消</button><button type="button" class="btn btn-danger" id="cfOk">确认</button></div>
 </dialog>
 
-<!-- ═══════════ 原生令牌登录 ═══════════ -->
-<div class="auth hidden" id="authScreen">
-  <form class="auth-card" id="authForm">
-    <div class="auth-brand">
-      <span class="brand-logo" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M8 1.8 13.5 5v6L8 14.2 2.5 11V5z"/><path d="M5.5 6.8 8 8.3l2.5-1.5M8 8.3v3.1"/></svg></span>
-      <div><div class="name">TeleAgent</div><div class="auth-tag">GATEWAY · 本地控制台</div></div>
-    </div>
-    <h2>连接本地网关</h2>
-    <p class="auth-desc">输入管理令牌以解锁控制台。令牌保存在 <code>data/config.json</code> 的 <code>admin_token</code> 字段，也可直接使用启动时打印的带 <code>#token=</code> 链接打开。</p>
-    <div class="field"><label>管理令牌 Admin Token</label><input class="input" id="authToken" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 admin_token"></div>
-    <button type="submit" class="primary auth-submit">进入控制台<svg class="icon"><use href="#i-arrow"/></svg></button>
-    <div class="auth-err" id="authErr" role="alert"></div>
-  </form>
-</div>
-
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script>
@@ -867,7 +836,7 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const state = {
-    token: '', overview: null, balance: null, balanceError: '', balanceLoading: false, balanceSeq: 0,
+    overview: null, balance: null, balanceError: '', balanceLoading: false, balanceSeq: 0,
     tasks: null, tasksError: '', tasksLoading: false, tasksRunning: false, tasksSeq: 0,
     accounts: [], logs: [], models: [], summary: null,
     view: 'overview', loading: false, keyVisible: false, logLevel: 'ALL',
@@ -963,7 +932,7 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
 
   /* ═══════════ API ═══════════ */
   async function api(path, options = {}) {
-    const opts = { method: options.method || 'GET', headers: { 'X-Admin-Token': state.token, ...(options.body ? { 'Content-Type': 'application/json' } : {}) } };
+    const opts = { method: options.method || 'GET', headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}) } };
     if (options.body) opts.body = JSON.stringify(options.body);
     let res;
     try { res = await fetch(path, opts); }
@@ -971,53 +940,9 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
     let data = null;
     const text = await res.text();
     try { data = text ? JSON.parse(text) : null; } catch (e) { data = { raw: text }; }
-    if (res.status === 401) { const err = new Error('管理令牌无效'); err.code = 401; throw err; }
     if (!res.ok) { throw new Error(data?.error?.message || `请求失败（HTTP ${res.status}）`); }
     return data;
   }
-
-  /* ═══════════ 原生管理令牌登录（#token= 与 localStorage 行为保持不变） ═══════════ */
-  function readHashToken() {
-    if (!location.hash || location.hash.length < 2) return '';
-    const params = new URLSearchParams(location.hash.slice(1));
-    return params.get('token') || '';
-  }
-  function setToken(t) {
-    state.token = t;
-    if (t) localStorage.setItem('teleagent_admin_token', t); else localStorage.removeItem('teleagent_admin_token');
-  }
-  function showAuth(message = '') {
-    $('#authScreen').classList.remove('hidden');
-    $('#authErr').textContent = message;
-    setTimeout(() => $('#authToken').focus(), 60);
-  }
-  function hideAuth() { $('#authScreen').classList.add('hidden'); }
-  async function unlock(token, fromHash = false) {
-    token = (token || '').trim();
-    if (!token) { $('#authErr').textContent = '请输入管理令牌'; return; }
-    try {
-      const res = await fetch('/admin/api/overview', { headers: { 'X-Admin-Token': token } });
-      if (res.status === 401) { setToken(''); showAuth('管理令牌不正确，请核对 data/config.json 中的 admin_token'); return; }
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setToken(token); hideAuth();
-      if (fromHash) history.replaceState(null, '', location.pathname + location.search);
-      $('#authToken').value = '';
-      await refreshAll(true);
-    } catch (e) { showAuth(e.message || '网关暂未就绪'); }
-  }
-  $('#authForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    $('#authErr').textContent = '';
-    await unlock($('#authToken').value);
-  });
-  $('#logoutBtn').addEventListener('click', async () => {
-    if (!(await confirmAction('退出控制台', '将清除本浏览器保存的管理令牌，下次需要重新输入。', '退出', false))) return;
-    setToken(''); state.overview = null; state.accounts = []; state.logs = []; state.summary = null;
-    state.balanceSeq++; state.balance = null; state.balanceError = ''; state.balanceLoading = false;
-    state.tasksSeq++; state.tasks = null; state.tasksError = ''; state.tasksLoading = false; state.tasksRunning = false;
-    renderBalance(); renderTasks();
-    showAuth('');
-  });
 
   /* ═══════════ 视图切换 ═══════════ */
   const VIEW_META = {
@@ -1035,7 +960,6 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
     $('#pageSub').textContent = VIEW_META[view][1];
     if (location.hash !== '#' + view) history.replaceState(null, '', location.pathname + location.search + '#' + view);
     setNav(false);
-    if (state.token) refreshAll(false);
   }
   $$('.nav-item[data-view]').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
 
@@ -1420,11 +1344,10 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
 
   /* ═══════════ 刷新 ═══════════ */
   function handleErr(err) {
-    if (err && err.code === 401) { setToken(''); showAuth('管理令牌已失效，请重新输入'); return; }
     toast(err?.message || String(err), 'err');
   }
   async function refreshTasks(force = false) {
-    if (!state.token || state.tasksLoading || state.tasksRunning) return null;
+    if (state.tasksLoading || state.tasksRunning) return null;
     state.tasksLoading = true;
     const seq = ++state.tasksSeq;
     if (!state.tasks) renderTasks();
@@ -1436,10 +1359,6 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
       else state.tasksError = '任务接口未返回数据';
     } catch (err) {
       if (seq !== state.tasksSeq) return null;
-      if (err && err.code === 401) {
-        state.tasksSeq++; state.tasks = null; state.tasksError = ''; state.tasksLoading = false;
-        renderTasks(); handleErr(err); return false;
-      }
       state.tasksError = err?.message || '任务状态获取失败';
     } finally {
       if (seq === state.tasksSeq) { state.tasksLoading = false; renderTasks(); }
@@ -1447,7 +1366,7 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
     return ok;
   }
   async function runPointsTasks() {
-    if (!state.token || state.tasksRunning) return;
+    if (state.tasksRunning) return;
     if (state.tasksLoading) { toast('任务状态同步中，请稍候', 'info'); return; }
     state.tasksRunning = true;
     const seq = ++state.tasksSeq;
@@ -1466,17 +1385,13 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
       else toast(run.message || '今日可领取任务已完成', 'info');
     } catch (err) {
       if (seq !== state.tasksSeq) return;
-      if (err && err.code === 401) {
-        state.tasksSeq++; state.tasks = null; state.tasksError = ''; state.tasksLoading = false; state.tasksRunning = false;
-        renderTasks(); handleErr(err); return;
-      }
       toast('任务执行失败：' + (err?.message || String(err)), 'err');
     } finally {
       if (seq === state.tasksSeq) { state.tasksRunning = false; renderTasks(); }
     }
-    if (seq !== state.tasksSeq || !state.token) return;
+    if (seq !== state.tasksSeq) return;
     if (!postOk) await refreshTasks(true);
-    if (state.token) await refreshBalance(true);
+    await refreshBalance(true);
   }
   $('#taskRefresh').addEventListener('click', async () => {
     const ok = await refreshTasks(true);
@@ -1485,7 +1400,7 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
   });
   $('#taskRun').addEventListener('click', runPointsTasks);
   async function refreshAll(showSpin = true) {
-    if (!state.token || state.loading) return null;
+    if (state.loading) return null;
     state.loading = true;
     const rb = $('#refreshBtn'); if (showSpin) rb.disabled = true;
     const spinIcon = rb.querySelector('.icon'); if (spinIcon) spinIcon.classList.toggle('spin', showSpin);
@@ -1501,7 +1416,6 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
       const [balanceOk, tasksOk] = await Promise.all([refreshBalance(showSpin), refreshTasks(showSpin)]);
       return Boolean(balanceOk && tasksOk !== false);
     } catch (err) {
-      if (err && err.code === 401) { handleErr(err); return false; }
       $('#srvText').textContent = '连接异常'; $('#srvDot').classList.add('off');
       toast(err?.message || '刷新失败', 'err');
       return false;
@@ -1511,7 +1425,6 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
     }
   }
   async function refreshBalance(force = false) {
-    if (!state.token) return null;
     if (state.balanceLoading && !force) return null;
     state.balanceLoading = true;
     const seq = ++state.balanceSeq;
@@ -1524,10 +1437,6 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
       return Boolean(data && data.balance);
     } catch (err) {
       if (seq !== state.balanceSeq) return null;
-      if (err && err.code === 401) {
-        state.balanceSeq++; state.balance = null; state.balanceError = ''; state.balanceLoading = false;
-        renderBalance(); handleErr(err); return false;
-      }
       state.balanceError = err?.message || '余额获取失败';
       return false;
     } finally {
@@ -1552,17 +1461,13 @@ dialog::backdrop { background: rgba(6, 8, 15, .64); backdrop-filter: blur(4px); 
   $('#copyKeyTop').addEventListener('click', () => copyText(state.overview?.config?.gateway_api_key || '', 'API Key 已复制'));
 
   /* ═══════════ 启动 ═══════════ */
+  // Drop the retired console credential left behind by older versions.
+  try { localStorage.removeItem('teleagent_admin_token'); } catch (e) {}
   const initialView = (location.hash || '').replace(/^#/, '');
   if (VIEW_META[initialView]) { state.view = initialView; }
   setTimeout(() => switchView(state.view), 0);
-  const hashToken = readHashToken();
-  (async () => {
-    if (hashToken) { await unlock(hashToken, true); return; }
-    const saved = localStorage.getItem('teleagent_admin_token') || '';
-    if (saved) { await unlock(saved); return; }
-    showAuth('');
-  })();
-  setInterval(() => { if (state.token && !document.hidden && !state.pgBusy && !state.tasksRunning && !accountDlg.open && !confirmDlg.open) refreshAll(false); }, 8000);
+  refreshAll(true);
+  setInterval(() => { if (!document.hidden && !state.pgBusy && !state.tasksRunning && !accountDlg.open && !confirmDlg.open) refreshAll(false); }, 8000);
 })();
 </script>
 </body>

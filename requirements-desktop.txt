@@ -1,0 +1,6 @@
+-r requirements.txt
+pystray>=0.19.5
+Pillow>=10.0
+
+# Only needed when rebuilding the executable with desktop/build.ps1.
+pyinstaller>=6.0

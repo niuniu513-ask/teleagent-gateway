@@ -21,6 +21,7 @@
 | 管理面板 | 内置离线单页控制台：总览、实时积分余额、在线试聊、账号测试/增删改/启停/重置、模型目录、实时日志 |
 | 积分余额 | 总览卡片调用账户中心只读接口展示当前积分、套餐、并发上限与更新时间；5 秒缓存，手动刷新强制更新，失败保留上次成功值并标记 |
 | 一键签到 · 做任务 | 总览「每日福利」读取积分福利社当前账号的任务状态，一键依次领取可自动完成的任务，完成后刷新任务状态与积分余额；需网页或 App 手动参与的活动仅展示，不代替点击 |
+| Windows 桌面入口 | 双击 `TeleAgent Gateway.exe` 无黑窗启动，自动用默认浏览器打开控制台；系统托盘实时显示积分余额，支持打开控制台、手动刷新余额与优雅退出 |
 | 持久化 | 账号与统计保存在 `data/accounts.json` / `data/state.json`，日志滚动写入 `data/gateway.log` |
 
 ---
@@ -40,7 +41,14 @@ python -m pip install -r requirements.txt
 
 ### 2. 启动
 
-双击 `start.cmd`，或：
+**桌面双击（推荐）**：双击项目根目录的 `TeleAgent Gateway.exe`。
+
+- 不弹命令行黑窗，后台在本机启动网关，并自动用默认浏览器打开控制台。
+- Windows 通知区域会出现蓝底白色 T 的托盘图标：单击图标或右键选「打开控制台」可再次打开页面；右键顶部显示实时积分余额，另有「刷新余额」「退出网关」。
+- 重复双击不会重复启动服务，只会再次打开已有控制台；「退出网关」会停止本地 HTTP 服务并保存池状态。
+- 想静默启动、不自动打开浏览器时，先设环境变量 `TELEAGENT_NO_BROWSER=1`。
+
+也可以双击 `start.cmd` 在前台终端中启动，或用 PowerShell：
 
 ```powershell
 cd teleagent-gateway
@@ -50,12 +58,21 @@ powershell -ExecutionPolicy Bypass -File .\start.ps1
 启动后会打印三个地址：
 
 ```text
-Admin panel : http://127.0.0.1:8787/#token=<admin_token>
+Admin panel : http://127.0.0.1:8787/
 OpenAI base : http://127.0.0.1:8787/v1   (API key: sk-tele-...)
 Anthropic   : http://127.0.0.1:8787     (ANTHROPIC_BASE_URL, same API key)
 ```
 
-首次启动会在 `data/config.json` 自动生成随机 `gateway_api_key` 与 `admin_token`。打开带 `#token=` 的管理面板链接后，浏览器会记住登录态并把 token 从地址栏清除；下次直接打开 `http://127.0.0.1:8787/` 即可。
+首次启动会在 `data/config.json` 自动生成随机 `gateway_api_key`。管理面板直接打开 `http://127.0.0.1:8787/`，无需登录令牌；旧配置中遗留的 `admin_token` 会在启动时自动移除。
+
+**自行构建桌面 EXE**（需要 Python 3.12+；构建只在改启动器/图标时需要，日常使用直接运行已构建 EXE 即可）：
+
+```powershell
+python -m pip install -r requirements-desktop.txt
+powershell -NoProfile -ExecutionPolicy Bypass -File desktop\build.ps1
+```
+
+脚本在项目目录生成单文件窗口程序 `TeleAgent Gateway.exe`，并内嵌当前 `web/` 控制台与托盘图标；账号、配置、日志始终留在外部 `data/`，重新构建不会覆盖它们。`desktop/launcher.py` 是窗口入口源码，离线测试见 `tests/test_desktop.py`。
 
 ### 3. 同步本机账号
 
@@ -220,7 +237,7 @@ OpenAI `tools` / `tool_choice` 与 Anthropic `tools` / `tool_choice`（`auto`、
 - **模型**：模型卡片（上下文窗口、最大输出），点击复制模型 ID；模型前缀映射展示。
 - **运行日志**：按级别（INFO/WARN/ERROR/DEBUG）筛选最近 200 条事件，每 8 秒自动刷新。
 
-管理接口统一使用请求头 `X-Admin-Token: <admin_token>`（也接受 `Authorization: Bearer <admin_token>`）。
+管理接口不设登录令牌，面板直接访问；仅用于本机回环地址。OpenAI / Anthropic 模型接口仍须携带 `gateway_api_key`。
 
 ### 管理 API 一览
 
@@ -248,7 +265,6 @@ OpenAI `tools` / `tool_choice` 与 Anthropic `tools` / `tool_choice`（`auto`、
 | --- | --- | --- |
 | `host` / `port` | `127.0.0.1` / `8787` | 监听地址与端口 |
 | `gateway_api_key` | 首次随机生成 | 客户端访问网关的 API Key（OpenAI / Anthropic 共用） |
-| `admin_token` | 首次随机生成 | 管理面板与 Admin API 令牌 |
 | `upstream_base` | `https://agent.teleai.com.cn/superCowork/sapi/api/v1` | TeleAgent 上游 API 基址 |
 | `upstream_route` | `ops-gateway` | 上游路由头 `X-Route-Target` |
 | `app_version` | `3.2.0` | 签名使用的客户端版本 |
@@ -349,6 +365,6 @@ python tests/smoke_test.py
 
 ## 数据安全
 
-`data/config.json` 含网关 API Key 与管理令牌，`data/accounts.json` 含上游账号的完整 Token。请勿将这些文件提交公开仓库或发送给他人；网关默认只绑定回环地址，请保持此设置。
+`data/config.json` 含网关 API Key，`data/accounts.json` 含上游账号的完整 Token。请勿将这些文件提交公开仓库或发送给他人；网关默认只监听回环地址，管理面板无登录令牌，请保持此设置。
 
 仓库的 `.gitignore` 已排除 `data/`、`.env`、日志、本地备份与缓存。DSH 的 `.credentials.yaml` 和 `cordis.patch.yml` 位于 DSH 用户目录，不属于本项目，同样需要按本机机密保管。若上游账号 Token 或网关 Key 曾进入日志、截图或聊天记录，应在管理面板重置/轮换，并重新配置 DSH 凭据引用。

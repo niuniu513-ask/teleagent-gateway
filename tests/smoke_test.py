@@ -31,10 +31,9 @@ def main() -> int:
 
     cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
     base = (args.base_url or f"http://{cfg.get('host', '127.0.0.1')}:{cfg.get('port', 8787)}").rstrip("/")
-    admin = cfg["admin_token"]
     api_key = cfg["gateway_api_key"]
-    admin_h = {"X-Admin-Token": admin}
     api_h = {"Authorization": f"Bearer {api_key}"}
+    check("admin_token" not in cfg, "legacy admin login token is retired")
 
     print(f"[1] Service & admin panel  ({base})")
     r = requests.get(base + "/healthz", timeout=15)
@@ -42,12 +41,10 @@ def main() -> int:
     r = requests.get(base + "/", timeout=15)
     check(r.status_code == 200 and "TeleAgent" in r.text and "text/html" in r.headers.get("Content-Type", ""), "admin panel HTML is served")
     r = requests.get(base + "/admin/api/overview", timeout=15)
-    check(r.status_code == 401, "admin API rejects missing token")
-    r = requests.get(base + "/admin/api/overview", headers=admin_h, timeout=15)
-    check(r.status_code == 200 and "stats" in r.json() and "models" in r.json(), "admin overview returns stats/models")
+    check(r.status_code == 200 and "stats" in r.json() and "models" in r.json(), "admin overview opens directly without a login token")
 
     print("[2] Account pool")
-    r = requests.get(base + "/admin/api/accounts", headers=admin_h, timeout=15)
+    r = requests.get(base + "/admin/api/accounts", timeout=15)
     check(r.status_code == 200, "accounts endpoint reachable")
     body = r.json()
     accounts = body.get("accounts") or []

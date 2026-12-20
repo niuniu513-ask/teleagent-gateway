@@ -21,3 +21,9 @@ venv/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Desktop build intermediates (the built launcher is stored beside the project)
+/build/
+/dist/
+/*.spec
+/TeleAgent Gateway.exe

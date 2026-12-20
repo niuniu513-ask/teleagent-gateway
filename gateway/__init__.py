@@ -1,3 +1,3 @@
 """Local OpenAI-compatible gateway for the TeleAgent SuperAgent chat upstream."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"

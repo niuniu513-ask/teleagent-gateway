@@ -151,7 +151,6 @@ class BalanceEndpointTests(unittest.TestCase):
         from gateway.app import create_app
         cls.app = create_app(data_dir=cls.tmp.name)
         cls.state = cls.app.extensions["teleagent_state"]
-        cls.admin = cls.state["config"]["admin_token"]
         cls.client = cls.app.test_client()
 
     @classmethod
@@ -164,13 +163,14 @@ class BalanceEndpointTests(unittest.TestCase):
                     logger.removeHandler(handler)
         cls.tmp.cleanup()
 
-    def test_requires_admin(self):
-        self.assertEqual(self.client.get("/admin/api/balance").status_code, 401)
+    def test_console_opens_without_login_token(self):
+        self.assertEqual(self.client.get("/admin/api/overview").status_code, 200)
+        self.assertNotIn("admin_token", self.state["config"])
 
     def test_returns_balance_and_disables_cache(self):
         data = {"points": "77.70", "plan": "测试套餐", "max_concurrent_tasks": 2, "is_free_benefit": False, "account": {"id": "a", "name": "n", "user": "u"}, "fetched_at": 1.0}
         with patch.object(self.state["balance"], "get_balance", return_value=data) as stub:
-            response = self.client.get("/admin/api/balance?fresh=1", headers={"X-Admin-Token": self.admin})
+            response = self.client.get("/admin/api/balance?fresh=1")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()["balance"]["points"], "77.70")
         stub.assert_called_once_with(force=True)
@@ -179,10 +179,21 @@ class BalanceEndpointTests(unittest.TestCase):
     def test_maps_balance_error(self):
         error = BalanceError("账户中心暂不可用", code="upstream_http_error", status=502)
         with patch.object(self.state["balance"], "get_balance", side_effect=error):
-            response = self.client.get("/admin/api/balance", headers={"X-Admin-Token": self.admin})
+            response = self.client.get("/admin/api/balance")
         self.assertEqual(response.status_code, 502)
         self.assertEqual(response.get_json()["error"]["code"], "upstream_http_error")
         self.assertEqual(response.headers["Cache-Control"], "no-store")
+
+
+class RetiredAdminTokenTests(unittest.TestCase):
+    def test_legacy_token_is_removed_from_existing_config(self):
+        from gateway.app import ensure_config
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.json"
+            path.write_text('{"admin_token": "legacy-secret", "port": 8787}', encoding="utf-8")
+            cfg, _ = ensure_config(Path(tmp), path)
+            self.assertNotIn("admin_token", cfg)
+            self.assertNotIn("admin_token", path.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

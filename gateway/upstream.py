@@ -87,7 +87,7 @@ class UpstreamClient:
             headers["X-Route-Target"] = self.route
         headers["Accept-Encoding"] = "identity"
         headers["Accept"] = "text/event-stream" if stream else "application/json"
-        headers["User-Agent"] = "TeleAgent-Gateway/0.3.0"
+        headers["User-Agent"] = "TeleAgent-Gateway/0.4.0"
         if body or method.upper() in ("POST", "PUT", "PATCH"):
             headers["Content-Type"] = "application/json"
         request_timeout = (self.connect_timeout, self.read_timeout) if timeout is None else (min(self.connect_timeout, timeout), timeout)

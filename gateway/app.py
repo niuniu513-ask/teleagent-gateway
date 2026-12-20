@@ -59,7 +59,6 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "host": "127.0.0.1",
     "port": 8787,
     "gateway_api_key": "",
-    "admin_token": "",
     "upstream_base": "https://agent.teleai.com.cn/superCowork/sapi/api/v1",
     "upstream_route": "ops-gateway",
     "app_version": DEFAULT_APP_VERSION,
@@ -104,8 +103,10 @@ def ensure_config(data_dir: Path, config_file: Path | None = None) -> tuple[dict
     if not cfg.get("gateway_api_key"):
         cfg["gateway_api_key"] = "sk-tele-" + secrets.token_urlsafe(24)
         changed = True
-    if not cfg.get("admin_token"):
-        cfg["admin_token"] = secrets.token_urlsafe(24)
+    # The console is local-only and no longer uses an admin login token.
+    # Drop the legacy field from existing configs on their next start.
+    if "admin_token" in cfg:
+        cfg.pop("admin_token", None)
         changed = True
     if isinstance(cfg.get("model_map"), dict):
         for key, value in DEFAULT_CONFIG["model_map"].items():
@@ -123,7 +124,10 @@ def ensure_config(data_dir: Path, config_file: Path | None = None) -> tuple[dict
 
 
 def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str | os.PathLike[str] | None = None) -> Flask:
-    root = Path(__file__).resolve().parent.parent
+    # A frozen desktop build keeps data beside the executable; bundled web
+    # assets live in PyInstaller's extraction directory.
+    root = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent.parent
+    resource_root = Path(getattr(sys, "_MEIPASS", root))
     data_path = Path(data_dir or os.environ.get("TELEAGENT_DATA_DIR") or (root / "data"))
     data_path.mkdir(parents=True, exist_ok=True)
     cfg, _ = ensure_config(data_path, Path(config_file) if config_file else None)
@@ -180,13 +184,6 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
         if not token:
             token = request.headers.get("x-api-key") or request.headers.get("api-key") or ""
         return bool(token) and hmac.compare_digest(token, str(cfg["gateway_api_key"]))
-
-    def admin_token_valid() -> bool:
-        token = request.headers.get("X-Admin-Token", "")
-        auth = request.headers.get("Authorization", "")
-        if not token and auth.lower().startswith("bearer "):
-            token = auth[7:].strip()
-        return bool(token) and hmac.compare_digest(token, str(cfg["admin_token"]))
 
     def resolve_model(requested: Any, endpoint: str) -> str:
         name = str(requested or "").strip()
@@ -525,7 +522,7 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
     @app.after_request
     def add_headers(resp: Response) -> Response:
         resp.headers.setdefault("Access-Control-Allow-Origin", "*")
-        resp.headers.setdefault("Access-Control-Allow-Headers", "Authorization, Content-Type, x-api-key, anthropic-version, anthropic-beta, X-Admin-Token")
+        resp.headers.setdefault("Access-Control-Allow-Headers", "Authorization, Content-Type, x-api-key, anthropic-version, anthropic-beta")
         resp.headers.setdefault("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
         resp.headers.setdefault("X-Gateway-Version", __version__)
         return resp
@@ -544,7 +541,7 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
 
     @app.get("/")
     def index():
-        web_dir = root / "web"
+        web_dir = resource_root / "web"
         if (web_dir / "index.html").exists():
             return send_from_directory(str(web_dir), "index.html")
         return Response("TeleAgent Gateway is running. Admin UI files are missing.", status=200, mimetype="text/plain")
@@ -641,17 +638,9 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
             return _gateway_error(502, "Failed to translate upstream response", "translation_error", "anthropic")
         return jsonify(anth)
 
-    # ----- Admin API -------------------------------------------------------
-    def admin_required():
-        if not admin_token_valid():
-            return jsonify({"error": {"message": "Admin token required", "type": "authentication_error"}}), 401
-        return None
-
+    # ----- Admin API (no login token; the default host is loopback) --------
     @app.get("/admin/api/overview")
     def admin_overview():
-        denied = admin_required()
-        if denied:
-            return denied
         with stats_lock:
             stats_snapshot = dict(stats)
         safe_cfg = {
@@ -674,9 +663,6 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
 
     @app.get("/admin/api/logs")
     def admin_logs():
-        denied = admin_required()
-        if denied:
-            return denied
         try:
             limit = max(1, min(600, int(request.args.get("limit", "200"))))
         except Exception:
@@ -687,16 +673,10 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
 
     @app.get("/admin/api/accounts")
     def admin_accounts():
-        denied = admin_required()
-        if denied:
-            return denied
         return jsonify({"accounts": pool.list_public(), "summary": pool.summary()})
 
     @app.get("/admin/api/balance")
     def admin_balance():
-        denied = admin_required()
-        if denied:
-            return denied
         force = request.args.get("fresh", "").lower() in ("1", "true", "yes")
         try:
             data = balance.get_balance(force=force)
@@ -710,9 +690,6 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
 
     @app.get("/admin/api/tasks")
     def admin_tasks():
-        denied = admin_required()
-        if denied:
-            return denied
         force = request.args.get("fresh", "").lower() in ("1", "true", "yes")
         account_id = str(request.args.get("account_id") or "").strip() or None
         try:
@@ -727,9 +704,6 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
 
     @app.post("/admin/api/tasks/run")
     def admin_tasks_run():
-        denied = admin_required()
-        if denied:
-            return denied
         payload = request.get_json(silent=True)
         if payload is not None and not isinstance(payload, dict):
             return jsonify({"error": {"message": "JSON object expected", "type": "invalid_request_error"}}), 400
@@ -749,9 +723,6 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
 
     @app.post("/admin/api/accounts")
     def admin_add_account():
-        denied = admin_required()
-        if denied:
-            return denied
         payload = request.get_json(silent=True)
         if not isinstance(payload, dict):
             return jsonify({"error": {"message": "JSON object expected", "type": "invalid_request_error"}}), 400
@@ -764,9 +735,6 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
 
     @app.route("/admin/api/accounts/<acc_id>", methods=["GET", "PATCH", "PUT", "DELETE"])
     def admin_account_item(acc_id: str):
-        denied = admin_required()
-        if denied:
-            return denied
         if request.method == "GET":
             public = pool.get_public(acc_id)
             if not public:
@@ -791,9 +759,6 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
 
     @app.post("/admin/api/accounts/<acc_id>/reset")
     def admin_reset_account(acc_id: str):
-        denied = admin_required()
-        if denied:
-            return denied
         try:
             public = pool.reset(acc_id)
         except KeyError:
@@ -803,9 +768,6 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
 
     @app.post("/admin/api/accounts/<acc_id>/test")
     def admin_test_account(acc_id: str):
-        denied = admin_required()
-        if denied:
-            return denied
         acc = pool.get_credentials(acc_id)
         if not acc:
             return jsonify({"error": {"message": "Account not found", "type": "not_found_error"}}), 404
@@ -844,9 +806,6 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
     @app.post("/admin/api/sync-runtime")
     @app.post("/admin/api/accounts/sync-runtime")
     def admin_sync_runtime():
-        denied = admin_required()
-        if denied:
-            return denied
         try:
             public, created, auth = sync_runtime_to_pool(pool, app_version=str(cfg.get("app_version") or DEFAULT_APP_VERSION), name="本机 TeleAgent")
         except Exception as exc:
@@ -883,9 +842,6 @@ def create_app(data_dir: str | os.PathLike[str] | None = None, config_file: str 
 
     @app.post("/admin/api/auto-sync/stop")
     def admin_stop_auto_sync():
-        denied = admin_required()
-        if denied:
-            return denied
         stop_event.set()
         return jsonify({"ok": True})
 
@@ -929,7 +885,7 @@ def _print_startup(data_path: Path, cfg: dict[str, Any]) -> None:
     port = cfg.get("port", 8787)
     print("=" * 64, flush=True)
     print(f"TeleAgent Gateway {__version__}", flush=True)
-    print(f"Admin panel : http://{host}:{port}/#token={cfg.get('admin_token')}", flush=True)
+    print(f"Admin panel : http://{host}:{port}/", flush=True)
     print(f"OpenAI base : http://{host}:{port}/v1   (API key: {cfg.get('gateway_api_key')})", flush=True)
     print(f"Anthropic   : http://{host}:{port}     (ANTHROPIC_BASE_URL, same API key)", flush=True)
     print(f"Data dir    : {data_path}", flush=True)
